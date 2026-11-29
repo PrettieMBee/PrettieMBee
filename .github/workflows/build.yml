@@ -3,7 +3,6 @@ name: Build PrettieMBee APK
 on:
   push:
     branches: [ "**" ]
-    tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
 
@@ -81,12 +80,4 @@ jobs:
             --latest \
             --notes "$NOTES"
         fi
-
-    - name: Create GitHub Release on Tag
-      if: startsWith(github.ref, 'refs/tags/v')
-      uses: softprops/action-gh-release@v2
-      with:
-        files: app/build/outputs/apk/debug/*.apk
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
