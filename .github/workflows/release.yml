@@ -52,26 +52,43 @@ jobs:
         KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: ./gradlew assembleRelease --stacktrace
 
-    - name: Prepare Release APK
+    - name: Prepare Release APKs
       run: |
         set -euo pipefail
-        APK_SRC=$(ls app/build/outputs/apk/release/*.apk | grep -v -- '-unsigned\.apk$' | head -n 1)
-        if [ -z "$APK_SRC" ]; then
-          echo "::error::No signed release APK found in app/build/outputs/apk/release/"
-          exit 1
-        fi
         BUILD_DATE=$(TZ='Asia/Ho_Chi_Minh' date +'%m%d%Y')
         SHORT_SHA="${GITHUB_SHA::7}"
-        APK_NAME="PrettieMBee-release-${BUILD_DATE}-${SHORT_SHA}.apk"
-        cp "$APK_SRC" "$APK_NAME"
-        echo "BUILD_DATE=$BUILD_DATE" >> "$GITHUB_ENV"
-        echo "RELEASE_APK=$APK_NAME" >> "$GITHUB_ENV"
+        OUT_DIR="release-apks"
+        mkdir -p "$OUT_DIR"
 
-    - name: Upload Release APK Artifact
+        shopt -s nullglob
+        for apk in app/build/outputs/apk/release/*.apk; do
+          case "$apk" in
+            *-unsigned.apk) continue ;;
+          esac
+          case "$(basename "$apk")" in
+            *armeabi-v7a*) ABI="armeabi-v7a" ;;
+            *arm64-v8a*)   ABI="arm64-v8a" ;;
+            *x86_64*)      ABI="x86_64" ;;
+            *universal*)   ABI="universal" ;;
+            *)             ABI="unknown" ;;
+          esac
+          cp "$apk" "${OUT_DIR}/PrettieMBee-release-${BUILD_DATE}-${SHORT_SHA}-${ABI}.apk"
+        done
+
+        if [ -z "$(ls -A "$OUT_DIR")" ]; then
+          echo "::error::No signed release APKs found in app/build/outputs/apk/release/"
+          exit 1
+        fi
+
+        ls -lh "$OUT_DIR"
+        echo "BUILD_DATE=$BUILD_DATE" >> "$GITHUB_ENV"
+        echo "RELEASE_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+
+    - name: Upload Release APK Artifacts
       uses: actions/upload-artifact@v4
       with:
         name: PrettieMBee-release-${{ env.BUILD_DATE }}
-        path: ${{ env.RELEASE_APK }}
+        path: ${{ env.RELEASE_DIR }}/*.apk
 
     - name: Update GitHub Release
       env:
@@ -80,15 +97,15 @@ jobs:
         set -euo pipefail
         SHORT_SHA="${GITHUB_SHA::7}"
         TITLE="release - ${BUILD_DATE}"
-        NOTES="Official release build on \`${BUILD_DATE}\` from commit \`${SHORT_SHA}\`."
+        NOTES="Official release build on \`${BUILD_DATE}\` from commit \`${SHORT_SHA}\` (armeabi-v7a, arm64-v8a, x86_64, universal)."
 
         if gh release view release >/dev/null 2>&1; then
-          gh release upload release "$RELEASE_APK" --clobber
+          gh release upload release "${RELEASE_DIR}"/*.apk --clobber
 
           ASSETS=$(gh release view release --json assets --jq '.assets[].name')
           if [ -n "$ASSETS" ]; then
             while IFS= read -r asset; do
-              if [ -n "$asset" ] && [ "$asset" != "$RELEASE_APK" ]; then
+              if [ -n "$asset" ] && [ ! -f "${RELEASE_DIR}/${asset}" ]; then
                 gh release delete-asset release "$asset" -y
               fi
             done <<< "$ASSETS"
@@ -104,7 +121,7 @@ jobs:
             --latest \
             --notes "$NOTES"
         else
-          gh release create release "$RELEASE_APK" \
+          gh release create release "${RELEASE_DIR}"/*.apk \
             --target "${GITHUB_SHA}" \
             --title "$TITLE" \
             --latest \

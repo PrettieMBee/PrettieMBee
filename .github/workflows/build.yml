@@ -47,20 +47,36 @@ jobs:
         set -euo pipefail
         BUILD_DATE=$(TZ='Asia/Ho_Chi_Minh' date +'%m%d%Y')
         SHORT_SHA="${GITHUB_SHA::7}"
-        APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
-        APK_NAME="PrettieMBee-canary-${BUILD_DATE}-${SHORT_SHA}.apk"
-        cp "$APK_SRC" "$APK_NAME"
+        OUT_DIR="canary-apks"
+        mkdir -p "$OUT_DIR"
+
+        shopt -s nullglob
+        for apk in app/build/outputs/apk/debug/*.apk; do
+          case "$(basename "$apk")" in
+            *armeabi-v7a*) ABI="armeabi-v7a" ;;
+            *arm64-v8a*)   ABI="arm64-v8a" ;;
+            *x86_64*)      ABI="x86_64" ;;
+            *universal*)   ABI="universal" ;;
+            *)             ABI="unknown" ;;
+          esac
+          cp "$apk" "${OUT_DIR}/PrettieMBee-canary-${BUILD_DATE}-${SHORT_SHA}-${ABI}.apk"
+        done
+
+        if [ -z "$(ls -A "$OUT_DIR")" ]; then
+          echo "::error::No debug APKs found in app/build/outputs/apk/debug/"
+          exit 1
+        fi
 
         TITLE="canary - ${BUILD_DATE}"
-        NOTES="Canary build on \`${BUILD_DATE}\` from commit \`${SHORT_SHA}\` on \`main\`."
+        NOTES="Canary build on \`${BUILD_DATE}\` from commit \`${SHORT_SHA}\` on \`main\` (armeabi-v7a, arm64-v8a, x86_64, universal)."
 
         if gh release view canary >/dev/null 2>&1; then
-          gh release upload canary "$APK_NAME" --clobber
+          gh release upload canary "${OUT_DIR}"/*.apk --clobber
 
           ASSETS=$(gh release view canary --json assets --jq '.assets[].name')
           if [ -n "$ASSETS" ]; then
             while IFS= read -r asset; do
-              if [ -n "$asset" ] && [ "$asset" != "$APK_NAME" ]; then
+              if [ -n "$asset" ] && [ ! -f "${OUT_DIR}/${asset}" ]; then
                 gh release delete-asset canary "$asset" -y
               fi
             done <<< "$ASSETS"
@@ -75,7 +91,7 @@ jobs:
             --prerelease=true \
             --notes "$NOTES"
         else
-          gh release create canary "$APK_NAME" \
+          gh release create canary "${OUT_DIR}"/*.apk \
             --target "${GITHUB_SHA}" \
             --title "$TITLE" \
             --prerelease \
