@@ -2,35 +2,39 @@
 
 # PrettieMBee
 
+**English** | [Tiếng Việt](README.vi.md)
+
+[![Build Release APK](https://github.com/PrettieMBee/PrettieMBee/actions/workflows/release.yml/badge.svg)](https://github.com/PrettieMBee/PrettieMBee/actions/workflows/release.yml)
 [![Build APK](https://github.com/PrettieMBee/PrettieMBee/actions/workflows/build.yml/badge.svg)](https://github.com/PrettieMBee/PrettieMBee/actions/workflows/build.yml)
 
-Công cụ Android yêu cầu quyền root để nạp theme tuỳ chỉnh cho MB Bank (`com.mbmobile`).
+A root-required Android utility for injecting custom themes into MB Bank (`com.mbmobile`).
 
-## Tải về
+## Download
 
-Tải bản build mới nhất tại mục [Releases (`canary`)](https://github.com/PrettieMBee/PrettieMBee/releases/tag/canary) hoặc lấy artifact từ [GitHub Actions](https://github.com/PrettieMBee/PrettieMBee/actions/workflows/build.yml).
+- **Official Release (signed APK):** [Releases (`release`)](https://github.com/PrettieMBee/PrettieMBee/releases/tag/release)
+- **Canary Builds (debug APK from `main`):** [Releases (`canary`)](https://github.com/PrettieMBee/PrettieMBee/releases/tag/canary) or download artifacts from [GitHub Actions](https://github.com/PrettieMBee/PrettieMBee/actions).
 
-## Tính năng
+## Features
 
-- Nạp theme vào bất kỳ slot theme nào đã tải sẵn trên máy hoặc chọn từ danh mục MB Store, không bị cố định vào một UUID.
-- Tải theme cộng đồng từ GitHub (tự động fallback sang release `v1.0.0-themes` nếu không tải được từ nhánh `theme`) hoặc nhập trực tiếp file `.zip` từ bộ nhớ máy.
-- Tự xác định `UID:GID` của MB Bank và đặt lại quyền truy cập (`chown`, `chmod`, `restorecon`) trên thư mục `app_flutter`.
-- Hỗ trợ biến thể Priority (`theme/token_priority.json`) khi theme có sẵn và người dùng bật tuỳ chọn.
-- Mở nhanh trang chi tiết theme trong MB Bank qua deeplink `mbbank://installingnew` sau khi nạp xong.
+- Inject themes into any pre-downloaded theme slot on the device or pick from the MB Store catalog, without being locked to a single hardcoded UUID.
+- Download community themes from GitHub (automatically falling back to the `v1.0.0-themes` release if the `theme` branch is unavailable) or import a `.zip` theme archive directly from device storage.
+- Automatically detect MB Bank's `UID:GID` and restore file ownership and SELinux context (`chown`, `chmod`, `restorecon`) on the `app_flutter` directory.
+- Support Priority variants (`theme/token_priority.json`) when included in the theme and enabled by the user.
+- Quickly open the theme details page inside MB Bank via the `mbbank://installingnew` deeplink after injection.
 
-## Yêu cầu
+## Requirements
 
-- Android 8.0 (API 26) trở lên
-- Thiết bị đã root bằng Magisk, KernelSU hoặc APatch
-- Đã cài đặt và mở MB Bank (`com.mbmobile`) ít nhất một lần
+- Android 8.0 (API 26) or higher
+- Rooted device using Magisk, KernelSU, or APatch
+- MB Bank (`com.mbmobile`) installed and opened at least once
 
-## Tài liệu
+## Documentation
 
-- [Hướng dẫn tự tạo theme tuỳ chỉnh](docs/custom-theme.md)
+- [Custom Theme Creation Guide](docs/custom-theme.md)
 
-## Biên dịch từ mã nguồn
+## Building from Source
 
-Yêu cầu JDK 17 và Android SDK (compileSdk 34):
+Requires JDK 17 and Android SDK (`compileSdk 34`):
 
 ```bash
 git clone https://github.com/PrettieMBee/PrettieMBee.git
@@ -39,18 +43,20 @@ chmod +x gradlew
 ./gradlew assembleDebug
 ```
 
-File APK được tạo tại `app/build/outputs/apk/debug/app-debug.apk`. Workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) tự động build APK khi push, cập nhật bản mới nhất từ `main` lên release `canary` và tạo release riêng khi đẩy tag `v*`.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) builds the signed release APK and updates the rolling `release` GitHub Release.
+- [`.github/workflows/build.yml`](.github/workflows/build.yml) builds debug APKs on pushes/PRs and updates the rolling `canary` pre-release from `main`.
 
-## Tuyên bố miễn trừ trách nhiệm
+## Disclaimer
 
-PrettieMBee chỉ thay đổi ảnh và tệp cấu hình màu trong thư mục `app_flutter/app_theme` của MB Bank. Ứng dụng không chỉnh sửa mã nguồn, tệp `.dex` hay cơ chế xác thực của ngân hàng. Dự án phục vụ cá nhân hoá giao diện phi thương mại; người dùng tự chịu trách nhiệm khi sử dụng trên thiết bị của mình.
+PrettieMBee only replaces images and color configuration files inside MB Bank's `app_flutter/app_theme` directory. It does not modify the application's source code, `.dex` files, or authentication mechanisms. This project is intended for non-commercial UI personalization; users assume all responsibility when using it on their own devices.
 
 ## Credits
 
-- **Chủ repo & phát triển ứng dụng:** anhiutangerine ([premierere](https://github.com/premierere))
-- **Kho theme gốc & cộng đồng:** [cuynu](https://cuynutt.ddns.net/mbcp/tweaked-mbflutter-themes) cùng cộng đồng trong và ngoài MBCP
-- **Đóng góp theme:** cuynu, TsumugiShiina0, nguyencaoantuong, khoictm, Fukiame, minhwuangbeo, Meowice
+- **Repository Owner & App Developer:** anhiutangerine ([premierere](https://github.com/premierere))
+- **Original Theme Repository & Community:** [cuynu](https://cuynutt.ddns.net/mbcp/tweaked-mbflutter-themes) and contributors inside and outside MBCP
+- **Theme Contributors:** cuynu, TsumugiShiina0, nguyencaoantuong, khoictm, Fukiame, minhwuangbeo, Meowice
 
-## Giấy phép
+## License
 
-Phát hành theo giấy phép [GPL-3.0](LICENSE).
+Released under the [GPL-3.0](LICENSE) license.
