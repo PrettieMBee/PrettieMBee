@@ -45,12 +45,14 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         set -euo pipefail
+        BUILD_DATE=$(TZ='Asia/Ho_Chi_Minh' date +'%m%d%Y')
         SHORT_SHA="${GITHUB_SHA::7}"
         APK_SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
-        APK_NAME="PrettieMBee-canary-${SHORT_SHA}.apk"
+        APK_NAME="PrettieMBee-canary-${BUILD_DATE}-${SHORT_SHA}.apk"
         cp "$APK_SRC" "$APK_NAME"
 
-        NOTES="Canary build from commit \`${SHORT_SHA}\` on \`main\`."
+        TITLE="canary - ${BUILD_DATE}"
+        NOTES="Canary build on \`${BUILD_DATE}\` from commit \`${SHORT_SHA}\` on \`main\`."
 
         if gh release view canary >/dev/null 2>&1; then
           gh release upload canary "$APK_NAME" --clobber
@@ -69,15 +71,14 @@ jobs:
             -F force=true
 
           gh release edit canary \
-            --title "canary" \
-            --prerelease=false \
-            --latest \
+            --title "$TITLE" \
+            --prerelease=true \
             --notes "$NOTES"
         else
           gh release create canary "$APK_NAME" \
             --target "${GITHUB_SHA}" \
-            --title "canary" \
-            --latest \
+            --title "$TITLE" \
+            --prerelease \
             --notes "$NOTES"
         fi
 
